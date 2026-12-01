@@ -1,4 +1,7 @@
-name: Deploy to GitHub Pages
+# Harbor 自动部署:push main 触发(2026-12-01 从 GitHub Pages 迁回自托管)
+# Astro 构建 -> rsync 到 /opt/apps/frontend-harbor/dist(Caddy 挂载 /srv/harbor,即时生效)
+# 依赖 secrets:SERVER_HOST / SERVER_USER / SSH_PRIVATE_KEY(github-actions-harbor 私钥)
+name: deploy
 
 on:
   push:
@@ -7,31 +10,29 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build:
+  web:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Build with Astro
-        uses: withastro/action@v3
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: 安装依赖并构建
+        run: |
+          npm ci
+          npm run build
+
+      - name: rsync 推送 dist 到服务器
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          install -m 600 <(echo "$SSH_PRIVATE_KEY") /tmp/deploy_key
+          rsync -avz --delete -e "ssh -i /tmp/deploy_key -o StrictHostKeyChecking=accept-new" \
+            dist/ "$SERVER_USER@$SERVER_HOST:/opt/apps/frontend-harbor/dist/"
