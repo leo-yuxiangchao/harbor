@@ -2,11 +2,11 @@
 title: Cogito 我思
 tagline: AI 生成、随你演化的专属题库——先答后看的主动回忆式刷题
 description: 主动回忆式刷题产品：AI 按你的意向画像生成专属题库，作答后随反馈演化（加深/场景/更难/更易/自由五通道），带掌握度追踪与复习队列。
-status: MVP 已建成
+status: 已投入使用
 tech: [Go, Gin, GORM, MySQL 8, Vue 3, TypeScript, Pinia, DeepSeek]
 github: https://github.com/leo-yuxiangchao/cogito
 url: https://cogito.xcyu.work
-updated: '2026-11-28'
+updated: '2026-12-01'
 order: 0
 ---
 
